@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Job Search Tracker</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1220;color:#eef3fc}
+*{box-sizing:border-box}body{margin:0 auto;padding:26px;max-width:1500px}
+header{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font-size:clamp(27px,4vw,40px);letter-spacing:-1px;margin:0 0 5px}h2{margin:0 0 10px;font-size:20px}
+p,small,.muted{color:#9caec6}.eyebrow{font-size:12px;color:#8cb8ff;text-transform:uppercase;letter-spacing:2px;font-weight:700}
+.panel,.stat{background:#152238;border:1px solid #2b3d58;border-radius:16px;padding:18px}
+.panel{margin:20px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:22px 0}
+.stat span{color:#a8b8cc;font-size:13px}.stat strong{display:block;font-size:30px;margin-top:7px}
+.row,.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.toolbar{margin:18px 0}
+input,select,textarea,button{font:inherit;border:1px solid #39506e;border-radius:9px;padding:10px 12px;background:#101c30;color:#f0f5ff}
+input,select{min-width:140px}input[type=search]{flex:2;min-width:230px}textarea{width:100%;resize:vertical;min-height:48px}
+button{cursor:pointer;font-weight:600}button:hover{background:#223b5c}button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:#3a79ee;border-color:#3a79ee;color:white}.primary:hover{background:#2867d7}
+.danger{border-color:#78495b}.grow{flex:1}.token{flex:1;min-width:250px}.hint{font-size:12px;line-height:1.6;margin:10px 0 0}
+a{color:#8fbfff}a:hover{text-decoration:none}.tablewrap{overflow:auto;border:1px solid #2c3f5c;border-radius:15px}
+table{width:100%;border-collapse:collapse;min-width:1160px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid #293c55;vertical-align:top}
+th{background:#172740;color:#a9bbd3;font-size:12px;white-space:nowrap}td{font-size:13px}
+td strong{font-size:14px}td small{display:block;margin-top:6px}td select{width:140px;min-width:0}
+td textarea{font-size:12px;min-width:190px;min-height:55px}td a{font-weight:600}
+.chip{font-size:12px;border-radius:7px;background:#263a55;padding:5px 8px;display:inline-block}
+.salary-low{color:#f5b68d}.salary-ok{color:#91dfba}.error{color:#ffaaaa}
+#notice{min-height:22px;margin:12px 0;font-size:13px}.empty{text-align:center;padding:35px}
+dialog{background:#152238;border:1px solid #3a506e;border-radius:16px;color:#fff;width:min(520px,95vw);padding:22px}
+dialog::backdrop{background:#050a13c9}dialog label{display:block;font-size:13px;margin:12px 0 5px;color:#bbcee5}
+dialog input,dialog select,dialog textarea{width:100%}
+footer{margin-top:22px;font-size:12px;color:#9bafc9;line-height:1.6}
+@media(max-width:700px){body{padding:16px}.panel{padding:14px}.toolbar>*{flex:1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:14px}.stat strong{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">Private Bewerbungsliste</div><h1>Job Search Tracker</h1><p>SharePoint · M365 · PowerShell · Remote Österreich</p></div>
+<div class="row"><button id="add" disabled>+ Job hinzufügen</button><button id="export" disabled>CSV exportieren</button><button id="refresh" disabled>Aktualisieren</button></div></header>
+<section class="panel" id="authPanel">
+<h2>Mit privatem GitHub-Repository verbinden</h2>
+<div class="row"><input class="token" type="password" id="token" autocomplete="off" placeholder="Fine-grained GitHub Token (Contents: Read & Write)" aria-label="GitHub Token"><button id="connect" class="primary">Verbinden</button><button id="logout" hidden>Trennen</button></div>
+<p class="hint">Deine Jobdaten liegen im privaten Repository <a href="https://github.com/HiighQ42/Job-Search-tracker" target="_blank" rel="noopener noreferrer">HiighQ42/Job-Search-tracker</a>. Der Token wird nur für diesen Browser-Tab gespeichert (sessionStorage), nicht auf der Website veröffentlicht. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained Token erstellen</a>: nur dieses Repo auswählen und Contents auf Read and write setzen.</p>
+</section>
+<div id="notice" role="status" aria-live="polite"></div>
+<section class="stats" id="stats"></section>
+<div class="toolbar">
+<input type="search" id="search" placeholder="Firma, Position, Skills oder Notizen suchen …" aria-label="Suche">
+<select id="statusFilter" aria-label="Bewerbungsstatus"><option value="">Alle Status</option><option value="offen">Offen</option><option value="interessant">Interessant</option><option value="beworben">Beworben</option><option value="Interview">Interview</option><option value="Zusage">Zusage</option><option value="Absage">Absage</option><option value="archiviert">Archiviert</option></select>
+<select id="remoteFilter" aria-label="Arbeitsmodell"><option value="">Alle Arbeitsmodelle</option><option value="remote">Remote</option><option value="homeoffice">Homeoffice</option><option value="hybrid">Hybrid</option><option value="wien">Wien</option></select>
+<select id="sort" aria-label="Sortieren"><option value="new">Neueste zuerst</option><option value="salary">Höchstes Mindestgehalt</option><option value="company">Firma A–Z</option><option value="status">Status</option></select>
+</div>
+<div class="tablewrap"><table><thead><tr><th>Firma / Quelle</th><th>Stelle</th><th>Bewerbungsstatus</th><th>Min. Jahresbrutto</th><th>Arbeitsmodell</th><th>Gefunden</th><th>Notizen (editierbar)</th></tr></thead><tbody id="jobs"><tr><td colspan="7" class="empty">Verbinde dich mit GitHub, um die privaten Stellen zu laden.</td></tr></tbody></table></div>
+<footer>Orientierung: derzeit 5.444 € brutto × 14 = <strong>76.216 € Jahresbrutto</strong>. Ausgeschriebene Mindestgehälter sind nicht zwingend die angebotenen Gehälter. Änderungen werden nach Statuswechsel oder Notiz-Bearbeitung direkt ins private Repository geschrieben. Bei Konflikten bitte neu laden. Quellen können veraltete oder nicht mehr verfügbare Anzeigen enthalten.</footer>
+<dialog id="jobDialog"><form id="jobForm">
+<h2>Stelle hinzufügen</h2>
+<label for="company">Firma *</label><input id="company" required maxlength="180">
+<label for="position">Position *</label><input id="position" required maxlength="250">
+<label for="link">Stellenlink (https://)</label><input id="link" type="url">
+<label for="location">Ort / Remote</label><input id="location" placeholder="Wien; Hybrid">
+<label for="salary">Mindestgehalt brutto/Jahr (€)</label><input id="salary" type="number" min="0">
+<label for="source">Quelle</label><input id="source" placeholder="ChatGPT / Karriereportal">
+<label for="notes">Notizen</label><textarea id="notes"></textarea>
+<div class="row" style="justify-content:flex-end;margin-top:18px"><button type="button" id="cancel">Abbrechen</button><button type="submit" class="primary">Speichern</button></div>
+</form></dialog>
+<script>
+'use strict';
+// Public dashboard shell only; all job data is loaded after authentication.
+const REPO='HiighQ42/Job-Search-tracker',PATH='jobs.csv',BRANCH='main',BASE='https://api.github.com/repos/'+REPO+'/contents/'+PATH;
+const COLUMNS=['Firma','Position','Link','Quelle','Datum gefunden','Status','Gehalt Minimum EUR brutto/Jahr','Gehalt Erwartung EUR brutto/Jahr','Remote/Hybrid','Notizen','Bewerbungsdatum','Zuletzt gesehen'];
+const STATUSES=['offen','interessant','beworben','Interview','Zusage','Absage','archiviert'];
+const $=id=>document.getElementById(id);
+let jobs=[],sha='',token=sessionStorage.getItem('job-tracker-token')||'',saving=false,revision=0;
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function safeUrl(u){try{let x=new URL(u);return ['https:','http:'].includes(x.protocol)?x.href:'#'}catch{return '#'}}
+function parseCSV(t){let rows=[],row=[],field='',q=false;for(let i=0;i<t.length;i++){let c=t[i];if(c==='"'){if(q&&t[i+1]==='"'){field+='"';i++}else q=!q}else if(c===','&&!q){row.push(field);field=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&t[i+1]==='\n')i++;row.push(field);if(row.some(v=>v!==''))rows.push(row);row=[];field=''}else field+=c}if(field!==''||row.length){row.push(field);rows.push(row)}return rows}
+function fromCSV(s){const [headers,...rows]=parseCSV(s.replace(/^\uFEFF/,''));if(!headers||!headers.includes('Firma')||!headers.includes('Position'))throw Error('CSV-Format unbekannt');return rows.map(row=>Object.fromEntries(COLUMNS.map(k=>[k,row[headers.indexOf(k)]||''])))}
+function toCSV(data){return [COLUMNS,...data.map(r=>COLUMNS.map(k=>r[k]||''))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n')+'\r\n'}
+function utf8ToBase64(s){let b=new TextEncoder().encode(s),v='';for(let i=0;i<b.length;i+=8192)v+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(v)}
+function base64ToUtf8(s){let b=atob(s.replace(/\s/g,'')),a=Uint8Array.from(b,c=>c.charCodeAt(0));return new TextDecoder().decode(a)}
+function message(s,bad=false){$('notice').className=bad?'error':'muted';$('notice').textContent=s}
+function setConnected(yes){$('token').hidden=yes;$('connect').hidden=yes;$('logout').hidden=!yes;for(let id of ['add','export','refresh'])$(id).disabled=!yes}
+function stat(label,value){return '<div class="stat"><span>'+label+'</span><strong>'+value+'</strong></div>'}
+function render(){let term=$('search').value.toLocaleLowerCase('de'),st=$('statusFilter').value,remote=$('remoteFilter').value;
+let list=jobs.filter(r=>(!st||r.Status===st)&&(!remote||(r['Remote/Hybrid']||'').toLowerCase().includes(remote))&&(!term||Object.values(r).join(' ').toLocaleLowerCase('de').includes(term)));
+let sort=$('sort').value;list.sort((a,b)=>sort==='company'?a.Firma.localeCompare(b.Firma,'de'):sort==='salary'?(Number(b[COLUMNS[6]])||0)-(Number(a[COLUMNS[6]])||0):sort==='status'?a.Status.localeCompare(b.Status,'de'):(b['Datum gefunden']||'').localeCompare(a['Datum gefunden']||''));
+$('stats').innerHTML=stat('Alle Stellen',jobs.length)+stat('Offen',jobs.filter(r=>r.Status==='offen').length)+stat('Interessant',jobs.filter(r=>r.Status==='interessant').length)+stat('Beworben',jobs.filter(r=>r.Status==='beworben').length)+stat('Interviews',jobs.filter(r=>r.Status==='Interview').length)+stat('Angezeigt',list.length);
+$('jobs').innerHTML=list.map(r=>{let i=jobs.indexOf(r),salary=Number(r[COLUMNS[6]])||0,cls=salary?(salary<76216?'salary-low':'salary-ok'):'';
+return '<tr><td><strong>'+esc(r.Firma)+'</strong><small>'+esc(r.Quelle)+'</small></td><td><a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(r.Link))+'">'+esc(r.Position)+'</a><small>'+esc(r['Remote/Hybrid'])+'</small></td><td><select class="jobstatus" data-i="'+i+'" aria-label="Status für '+esc(r.Firma)+'">'+STATUSES.map(s=>'<option value="'+s+'"'+(s===r.Status?' selected':'')+'>'+s+'</option>').join('')+'</select><small>'+esc(r.Bewerbungsdatum||'')+'</small></td><td class="'+cls+'">'+(salary?salary.toLocaleString('de-AT')+' €':'–')+'</td><td><span class="chip">'+esc(r['Remote/Hybrid']||'Unbekannt')+'</span></td><td>'+esc(r['Datum gefunden'])+'<small>'+esc(r['Zuletzt gesehen']?'Zuletzt: '+r['Zuletzt gesehen']:'')+'</small></td><td><textarea class="jobnotes" data-i="'+i+'" aria-label="Notizen für '+esc(r.Firma)+'">'+esc(r.Notizen)+'</textarea></td></tr>'}).join('')||'<tr><td colspan="7" class="empty">Keine passenden Stellen gefunden.</td></tr>';
+document.querySelectorAll('.jobstatus').forEach(el=>el.addEventListener('change',()=>{let r=jobs[Number(el.dataset.i)];r.Status=el.value;if(r.Status==='beworben'&&!r.Bewerbungsdatum)r.Bewerbungsdatum=new Date().toISOString().slice(0,10);revision++;render();save()}));
+document.querySelectorAll('.jobnotes').forEach(el=>el.addEventListener('change',()=>{jobs[Number(el.dataset.i)].Notizen=el.value;revision++;save()}));
+}
+async function api(url,opts={}){let r=await fetch(url,{...opts,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(opts.headers||{})}});let data=await r.json().catch(()=>({}));if(!r.ok)throw Error('GitHub '+r.status+': '+(data.message||'Anfrage fehlgeschlagen'));return data}
+async function load(){if(!token){message('Bitte GitHub-Token eingeben.');return}message('Lade private Bewerbungsdaten …');try{let r=await api(BASE+'?ref='+BRANCH);sha=r.sha;jobs=fromCSV(base64ToUtf8(r.content));setConnected(true);render();message(jobs.length+' Stellen geladen. Änderungen werden auf GitHub gespeichert.')}catch(e){message(e.message,true)}}
+async function save(){if(saving)return; saving=true;const version=revision;message('Speichere im privaten Repository …');try{let r=await api(BASE,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'tracker: update application statuses and notes',content:utf8ToBase64(toCSV(jobs)),sha,branch:BRANCH})});sha=r.content.sha;message('Gespeichert auf GitHub ✓');}catch(e){message('Nicht gespeichert: '+e.message+' — bitte neu laden und Änderung wiederholen.',true)}finally{saving=false;if(revision!==version)save()}}
+$('connect').addEventListener('click',()=>{let t=$('token').value.trim();if(!t){message('Token fehlt.',true);return}token=t;sessionStorage.setItem('job-tracker-token',token);$('token').value='';load()});
+$('token').addEventListener('keydown',e=>{if(e.key==='Enter')$('connect').click()});
+$('logout').addEventListener('click',()=>{sessionStorage.removeItem('job-tracker-token');token='';jobs=[];sha='';setConnected(false);render();message('Verbindung getrennt.');});
+$('refresh').addEventListener('click',load);
+$('export').addEventListener('click',()=>{let u=URL.createObjectURL(new Blob(['\uFEFF'+toCSV(jobs)],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='jobs.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)});
+for(let id of ['search','statusFilter','remoteFilter','sort'])$(id).addEventListener(id==='search'?'input':'change',render);
+$('add').addEventListener('click',()=>$('jobDialog').showModal());
+$('cancel').addEventListener('click',()=>$('jobDialog').close());
+$('jobForm').addEventListener('submit',e=>{e.preventDefault();let company=$('company').value.trim(),position=$('position').value.trim(),link=$('link').value.trim();if(!company||!position)return;
+if(link&&safeUrl(link)==='#'){message('Nur http(s)-Links erlaubt.',true);return}
+if(link&&jobs.some(r=>r.Link===link)){message('Dieser Stellenlink existiert bereits.',true);return}
+let row=Object.fromEntries(COLUMNS.map(k=>[k,'']));Object.assign(row,{Firma:company,Position:position,Link:link,Quelle:$('source').value||'Manuell','Datum gefunden':new Date().toISOString().slice(0,10),Status:'offen','Gehalt Minimum EUR brutto/Jahr':$('salary').value,'Remote/Hybrid':$('location').value,Notizen:$('notes').value});jobs.unshift(row);revision++;$('jobDialog').close();$('jobForm').reset();render();save()});
+if(token)load();
+</script>
+</body></html>
